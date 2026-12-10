@@ -1,0 +1,10 @@
+# Use the existing lab/J-MKPD-cu121 environment; choose the torch CUDA build separately.
+# Verified with Python 3.10, torch 2.5.1+CUDA 12.1, numpy 2.2.5, skimage 0.25.2.
+torch>=2.5,<3
+numpy>=1.26
+scipy>=1.13
+Pillow>=10
+opencv-python-headless>=4.11
+scikit-image>=0.23
+PyYAML>=6
+tensorboard>=2.14

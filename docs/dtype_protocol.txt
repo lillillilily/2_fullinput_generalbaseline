@@ -1,0 +1,106 @@
+FHD baseline: dtype / intensity / gradient protocol
+작성: 2026-11-17 / 구조 이관: 2026-11-18 / FP32 기본값 복구: 2026-11-23
+상태: 리팩토링 구현 기준. 현재 코드의 동작을 기록하며 새로운 옵션은 추가하지 않는다.
+기준: PSF feature 보간의 FP32 복구가 적용된 상태. 성능 최적화 시제품은 제외한다.
+
+1. 기본 표기
+  영상 tensor: [B, C, H, W]. Capture pair: [B, 2, 3, H, W].
+  원점: FHD 절대 좌표 (y, x), torch.int64. PSF ID/인덱스도 int64.
+  Q8(x) = round(clamp(x, 0, 1) * 255) / 255.
+  Q8은 값의 양자화 규칙이다. 연산 중 tensor dtype은 float32이며 uint8이 아니다.
+  실제 grayscale PNG 저장 시에만 round(clamp(x, 0, 1) * 255)를 uint8로 저장한다.
+
+2. 입력과 target
+  Sharp 입력: 현재 8bit 이미지 -> grayscale -> float32 / 255, [0, 1].
+  Target: RGB 원본 -> rgb2ycbcr -> float32 / 255 -> Y 채널만 선택.
+  Grayscale 입력에 대응하는 Y = 16/255 + (219/255) * gray.
+  Target Y 범위: [16/255, 235/255]. Y 변환 후 별도 Q8을 적용하지 않는다.
+  현재 데이터는 grayscale 기준이다. Color 입력을 임의로 같은 protocol로 간주하지 않는다.
+  추가 gamma 선형화, WB 또는 패널 계조 보정은 현재 연산에 없다.
+
+3. PSF: 광학 kernel과 모델 condition은 별개
+  Optical kernel:
+    Lab: native TIFF 응답을 float32로 읽어 JSON ON 좌표에서 25x25 추출.
+    Lab PSF 생성은 Black 차감 후 역감마 없이 선형 GEO 보간한 signed float32 DN.
+    음수는 응답 TIFF까지 유지하고, 커널 구성 시 배경 차감 후 0으로 제한한다.
+    PSF 생성 preview의 감마·8bit 표시 매핑은 광학 응답 TIFF에 적용하지 않는다.
+    Zemax: packed PSF 이미지의 각 cell 중심에서 25x25 추출.
+    각 kernel을 float32로 합=1 정규화. Q8 재양자화하지 않는다.
+    고정 buffer이며 학습 대상이 아니다. 밝기 감쇠가 아닌 blur만 모사한다.
+    Lab baseline은 추가 percentile 배경 제거를 적용하지 않는다.
+  Model PSF condition:
+    float32 [0, 1], 8bit 상당 값의 packed sheet.
+    Lab은 각 64x64 feature cell을 peak 기준 0~255로 인코딩한다.
+    이 condition sheet로 Lab optical kernel을 재구성하지 않는다.
+
+4. Preview -> predictor
+  Preview = Q8(H(I)). Full FHD, float32 [0, 1].
+  Preview 생성은 no_grad. 이 경로에서는 optical gradient를 계산하지 않는다.
+  Predictor는 autocast 밖에서 FP32로 실행한다.
+  Logits와 shared features는 float32. Logits에는 값 범위 제한이 없다.
+  Mask는 float32이며 forward 값은 정확한 0/1, 전체 이미지에서 정확히 절반 ON.
+  Mask backward는 현재 sigmoid surrogate/STE 규칙을 유지한다.
+  실제 uint8/bool mask로 치환하여 학습 gradient를 끊지 않는다.
+
+5. Coded capture -> deblur
+  Mask pair: P, 1-P. 원본 이미지에 mask를 먼저 곱한다.
+  Raw capture = H(P * I), H((1-P) * I).
+  Optical blur는 autocast를 끄고 baseline FP32로 계산한다.
+  Crop에는 full-frame 기준 reflect halo 12px를 사용한다.
+  Capture는 Q8 후 YCbCr 변환: Y=(16+219*gray)/255, Cb=Cr=128/255.
+  Deblur 입력 captures는 float32 [B,2,3,H,W].
+  Q8 forward는 반올림 값, backward는 clamp된 입력에 대한 STE.
+  학습 gradient는 capture에서 mask와 predictor로 전달된다. Kernel은 고정이다.
+  Crop 학습은 256x256, 현재 eval은 전체 1080x1920.
+
+6. PSF feature / KAM
+  Predictor와 deblur는 각각 별도의 학습 가능한 PSF projection을 가진다.
+  Projection 뒤 node feature를 영상 좌표로 bilinear 보간하여 KAM에 전달한다.
+  보간 좌표, 가중치 곱셈, 누적은 FP32로 수행한다.
+  보간 완료 후에만 입력 node feature dtype으로 변환한다.
+  기본 predictor/deblur field는 모두 FP32이다.
+  사용자가 명시적으로 BF16 옵션을 선택한 실험에서만 deblur field가 BF16일 수 있다.
+  원본 PSF와 좌표는 고정이지만 projection weight 학습을 위해 보간 backward는 필요하다.
+  Optical blur의 공간 보간과 이 학습 feature 보간을 구분한다.
+
+7. Deblur / optimizer
+  Deblur forward는 기본 FP32이며 autocast를 비활성화한다.
+  FHD/Q-FHD의 Lab/Zemax 설정과 ExperimentConfig 공통 기본값에 동일하게 적용한다.
+  기존 BF16 기본값은 사용자 의도와 달라 2026-11-23에 FP32로 복구했다.
+  BF16은 사용자가 명시적으로 선택한 경우에만 autocast로 실행한다.
+  Autocast는 연산별 dtype 정책이며 모든 중간 연산이 BF16이라는 뜻은 아니다.
+  모델 parameter는 FP32이며 모델 전체를 .bfloat16()로 변환하지 않는다.
+  복원 출력은 loss/평가 전에 .float()로 FP32 변환한다.
+  FP32로 변환해도 BF16 연산에서 소실된 정밀도가 복구되는 것은 아니다.
+  FP32 parameter의 gradient 및 AdamW moment는 baseline FP32.
+  기본 FP32 학습과 선택적 BF16 학습은 GradScaler를 사용하지 않는다.
+  TF32는 matmul/cuDNN에서 비활성화한다.
+
+8. Loss / evaluation / 저장
+  Train loss: clamp 또는 Q8 전 복원 Y와 target Y 사이의 MSE, FP32 입력.
+  Evaluation: 같은 Y 정의와 float 복원 결과로 MSE/PSNR/SSIM 계산.
+  PSNR의 기준 범위는 1, SSIM data_range=1. 이미지 경계를 제외하지 않는다.
+  Best checkpoint는 전체 validation의 이미지별 PSNR 평균으로 선택한다.
+  Evaluation의 restored.png / gt.png는 Y 값을 직접 clip/Q8하여 저장한다.
+  이 PNG를 재로딩한 점수는 저장 전 float metric과 같다고 가정하지 않는다.
+  values.npz에는 metric 계산에 사용한 FP32 restored/target Y를 저장한다.
+
+9. 리팩토링에서 유지할 저장 경계
+  사전 생성 blur dataset은 Y 변환 전 raw grayscale Q8을 PNG로 저장한다.
+  재로딩은 uint8 -> FP32 / 255 -> 필요 시 YCbCr 변환 한 번.
+  이미 Y로 변환된 결과를 raw grayscale로 취급하여 다시 변환하지 않는다.
+  CPU/GPU 공통 연산을 사용하되, 서로 byte-identical하다고 가정하지 않는다.
+  기존 검사에서 CPU/GPU는 일부 1 LSB 차이가 있었고 GPU full/crop은 일치했다.
+  이 일치는 검사한 입력/장치 범위의 결과이며 모든 backend에 대한 보장은 아니다.
+  이 문서는 내부 연산 규칙이며 dtype별 사용자 YAML 옵션을 늘리는 근거로 쓰지 않는다.
+
+현재 구현 근거
+  diff_capture/psf.py, lab.py: kernel 로딩과 정규화
+  diff_capture/spatial_blur.py: SpatialBlur
+  diff_capture/capture.py: CaptureSimulator, make_preview, crop_pair
+  data/imaging.py: quantize_gray, gray_to_ycbcr, rgb_to_tensor
+  model/archs/psf_features.py: psf_field
+  data/dataset.py: SharpDataset
+  model/pipeline.py: ReconstructionPipeline
+  trainer_fusion_v3.py, evaluator.py: 학습과 평가
+  metrics.py: metrics, summary

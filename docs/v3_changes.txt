@@ -1,0 +1,51 @@
+MultiUFPNet_v3 → FHD baseline 대응
+
+원본: /home/lab/0_proj/code/2_LGD2026/DnSAD/MultiUFPNet_v3
+수정 대상: FHD_MODEL/0_foundation_refact (원본 폴더는 변경하지 않음)
+
+원본에서 가져온 것 / 현재 역할
+- train_lgd_fusion_v3.py: 설정 → 데이터 → model → trainer 순서의 실행 entry.
+  현재 FHD pipeline을 연결하고 try/finally로 TB flush/close.
+- trainer_fusion_v3.py: 학습·optimizer·검증·저장 책임. FHD predictor gradient,
+  accumulation, crop context 및 현 baseline의 정확한 resume state 반영.
+- option.py: 설정 진입점. 이전 요청대로 argparse 옵션 나열 대신 YAML 사용.
+- v3_runtime.py: 실행 환경 설정. 독립 FHD dataset/capture 로딩은 data/diff_capture.
+- model/: 모델 코드. 추가된 predictor.py와 변경된 deblur.py를 분리.
+- model/archs/arch_util.py: 원본 LayerNormFunction/LayerNorm2d 복사.
+  deprecated saved_variables만 saved_tensors로 변경. 미사용 함수는 제외.
+- model/archs/blocks.py: 원본 SpatialFusionModule을 복사하고 현재 NAF/KAM 추가분 유지.
+- atomic_io.py: 원본의 checkpoint 저장 함수를 사용. 미사용 JSON 저장 함수는 제거.
+- TensorBoard: 원본의 logs/ 저장 복원. Loss/train, LR/backbone, PSNR/val,
+  SSIM/val을 유지하고 LR/predictor 추가.
+
+추가 / 변경된 기능
+- full-FHD preview → 학습 predictor → complementary capture → deblur.
+- predictor/deblur shared feature, FHD 절대 좌표 crop과 FP32 PSF feature 보간.
+- diff_capture/: Lab native FHD TIFF+JSON / Zemax PSF loading 및 합=1 blur.
+- generate_blur.py: 같은 capture 구현의 CPU/GPU 저장 entry.
+- data/: FHD 입력과 split/PSF 배정. 평가도 학습된 mask의 OTF capture 사용.
+
+원본 v3와 같다고 간주하면 안 되는 기존 버전업 변경
+- v3 1024x768 → FHD 1920x1080. 모델 구조와 checkpoint가 다름.
+- v3 고정 complementary mask / fixed evaluation → 학습 predictor / OTF evaluation.
+- v3 L1 + Adam → 현 baseline MSE(Y) + AdamW.
+- v3 epoch scheduler → 현재 optimizer-update cosine scheduler.
+- v3 grad element clamp → 현재 parameter-group norm clipping.
+- v3 10-epoch validation → 현재 매 epoch full-FHD validation.
+- v3 separate optimizer/loss/model 저장 → 현재 단일 complete checkpoint.
+- v3 LR/fusion은 현재의 별도 학습 그룹과 일치하지 않아 추가하지 않음.
+- TB x축은 현재 accumulation/resume에 맞춰 optimizer update.
+원본 학습 규약으로 되돌리는 변경은 이번 작업에서 하지 않는다.
+
+YAML
+network: predictor width, deblur width/deep_blocks.
+train: epoch/crop/effective batch, optimizer LR/betas/eps/weight decay,
+       scheduler 최소 LR, MSE weight, group grad clip.
+runtime: deblur 기본 float32 (2026-11-23 복구), bfloat16은 명시 선택만 허용.
+activation checkpointing은 정밀도를 바꾸지 않는 메모리 옵션.
+logger: update 단위 출력/저장 주기.
+기본값은 수정 전 FHD baseline과 같다. 모델 state_dict key는 유지한다.
+설정 schema가 확대되어 이전 config digest의 자동 resume 호환은 제공하지 않는다.
+동일 구조의 FHD weight 평가에는 사용 가능; v3 weight 직접 호환은 보장하지 않는다.
+
+검증용 폴더는 1차 정리 완료 시 제거했다. 현재 구조는 docs/structure.txt를 참고한다.

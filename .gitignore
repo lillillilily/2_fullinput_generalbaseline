@@ -1,0 +1,107 @@
+.DS_Store
+.idea/*
+experiments
+logs/
+*results*
+*__pycache__*
+*.sh
+datasets
+basicsr.egg-info
+
+
+
+# Checkpoints
+*.pth
+*.pt
+*.ckpt
+*.weights
+*.h5
+*.pb
+*.onnx
+*.pkl
+*.pickle
+
+# Logs
+logs/
+*.log
+tb_logs/
+
+
+#images
+*.lmdb
+*.dmb
+*.png
+*.jpeg
+*.bmp
+*.jpg
+.gif
+*.PNG
+*.JPEG
+*.BMP
+*.JPG
+*.GIF
+#video
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.wmv
+*.flv
+*.webm
+*.mpeg
+*.mpg
+*.m4v
+
+# data
+.csv
+.xlsx
+.tsv
+
+#large data
+*.npy
+*.npz
+*.mat
+*.zip
+*.tar
+*.gz
+*.7z
+*.rar
+*.csv
+*.jsonl
+
+
+# venv / conda env
+venv/
+.venv/
+.env/
+*.egg-info/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE / editor
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# bunch documents
+*.ppt
+*.pptx
+*.docx
+*.pdf
+*.hwp
+
+# raw image files
+*.nef
+*.tiff
+*.dng
+*.cr2
+*.arw__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+# data/ is the source package, not image assets.
+runs/

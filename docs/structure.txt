@@ -1,0 +1,72 @@
+FHD baseline — 폴더 / 파일 / 주요 함수
+
+읽는 순서: configs → train_lgd_fusion_v3 → trainer → model/pipeline → 각 기능
+
+configs/
+  lab.yml, zemax.yml             모델·학습·경로·logging 실험 설정
+option.py
+  ExperimentConfig              해석된 설정과 저장용 record
+  load_config                   YAML 읽기 → 경로 해석 → 값 검사
+
+train_lgd_fusion_v3.py
+  main                          입력·PSF 준비 → 새 실행/재개 → Trainer → TB 종료
+trainer_fusion_v3.py
+  Trainer
+    initialize_pattern          첫 preview로 predictor 초기 pattern 보정
+    restore                     checkpoint에서 모델·optimizer·진행·RNG 복원
+    train_step                  유효 batch 누적 → backward → clipping → update
+    train_epoch                 sample plan 순회, 진행·checkpoint 저장
+    validate_epoch              evaluator 결과로 TB와 전체 validation 점수 기록
+    fit                         epoch 반복, validation best 선택
+    test_best                   best checkpoint의 최종 test
+    save                        재개 가능한 전체 checkpoint 저장
+    open_writer / close_writer  TensorBoard 수명 관리
+
+model/
+  pipeline.py
+    ReconstructionPipeline      Predictor / Capture / Deblur 연결
+      predict_pattern           FP32 logits·binary mask·shared features
+      reconstruct               mask crop → capture → deblur → FP32 출력
+  predictor.py
+    SharedEncoder, PatternHead, FHDPredictor
+  deblur.py
+    FHDDeblur                   두 capture와 shared features로 복원
+    crop_shared_features        FHD feature에서 절대 좌표 crop
+  archs/
+    blocks.py                   ConvBlock, NAFBlock, KAM, SpatialFusionModule
+    arch_util.py                원본 계열 LayerNorm
+    psf_features.py             PSFEmbedding, psf_field: 학습 PSF feature 보간
+    mask.py                     binary_mask: hard forward / sigmoid STE
+    training.py                 padding, activation checkpointing
+
+diff_capture/                   network에 의존하지 않는 광학 연산
+  psf.py                        PSFBank, load_bank/load_psfs, normalize_kernels
+  lab.py                        lab_geometry, load_lab_response (FHD TIFF+JSON)
+  geometry.py                   PSFGeometry, 절대 좌표·window 검사
+  spatial_blur.py                SpatialBlur: 공간별 kernel 보간·blur
+  capture.py
+    CaptureSimulator            preview와 complementary capture 합성
+    crop_pair                   full mask → reflect halo crop + 상보 mask
+
+data/
+  dataset.py                    SharpDataset: FHD grayscale 입력 / Y target
+  sampling.py                   SamplingProtocol, epoch_plan, prepare_protocol
+  image_io.py                   이미지·JSON 읽기/저장
+  imaging.py                    Q8, grayscale/YCbCr 변환
+
+evaluate.py                     standalone 평가 entry
+  → evaluator.py / Evaluator.evaluate
+      이미지별 metric → 전체/per-PSF 집계 → CSV·JSON·이미지 저장
+  → metrics.py                  unclamped Y MSE/PSNR/SSIM, 이미지별 평균
+
+generate_blur.py                 CPU/GPU blur dataset 생성 entry
+  → diff_capture                학습과 동일 optical 구현, model import 없음
+
+checkpoint.py                   config 확인, weight/checkpoint 로딩
+atomic_io.py                    원본 v3 atomic 저장
+v3_runtime.py                   seed·precision policy·run lock
+
+docs/                           현재 구조·dtype 규약·원본 대비 변경
+
+데이터·배정은 YAML의 data.root / data.protocol / psf.root에서 읽는다.
+검증용 폴더와 미사용 protocol 사본은 1차 정리 완료 시 제거했다.
