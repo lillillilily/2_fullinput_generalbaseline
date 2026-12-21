@@ -4,7 +4,7 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-from diff_capture import geometry as coordinates
+from model import coordinates
 
 
 def psf_field(embedding, size, origins=None, geometry=coordinates.FHD):
@@ -18,9 +18,7 @@ def psf_field(embedding, size, origins=None, geometry=coordinates.FHD):
     """
     b, channels, rows, cols = embedding.shape
     if (rows, cols) != geometry.grid_size:
-        raise ValueError(
-            f"PSF embedding grid does not match {geometry.method} nodes"
-        )
+        raise ValueError(f"PSF embedding grid does not match {geometry.method} nodes")
     coordinates.validate_window(size, origins, b, geometry.image_size)
     if origins is None:
         origins = torch.zeros((b, 2), dtype=torch.long, device=embedding.device)
@@ -53,9 +51,7 @@ def _sample_field(embedding, iy, ix, fy, fx):
     output = None
     for dy, wy in ((0, 1 - fy), (1, fy)):
         for dx, wx in ((0, 1 - fx), (1, fx)):
-            index = (
-                (iy + dy)[:, :, None] * cols + (ix + dx)[:, None, :]
-            ).flatten(1)
+            index = ((iy + dy)[:, :, None] * cols + (ix + dx)[:, None, :]).flatten(1)
             values = flat.gather(2, index[:, None].expand(-1, channels, -1))
             values = values.reshape(b, channels, *size)
             weight = (wy[:, :, None] * wx[:, None, :]).to(work.dtype)
@@ -91,12 +87,8 @@ class _PSFField(torch.autograd.Function):
         )
         horizontal = grad_output.new_zeros((b, channels, rows, width))
         index = iy[:, None, :, None].expand(-1, channels, -1, width)
-        horizontal.scatter_add_(
-            2, index, grad_output * (1 - fy[:, None, :, None])
-        )
-        horizontal.scatter_add_(
-            2, index + 1, grad_output * fy[:, None, :, None]
-        )
+        horizontal.scatter_add_(2, index, grad_output * (1 - fy[:, None, :, None]))
+        horizontal.scatter_add_(2, index + 1, grad_output * fy[:, None, :, None])
         gradient = grad_output.new_zeros((b, channels, rows, cols))
         index = ix[:, None, None, :].expand(-1, channels, rows, -1)
         gradient.scatter_add_(3, index, horizontal * (1 - fx[:, None, None, :]))
@@ -132,13 +124,16 @@ class PSFEmbedding(nn.Module):
         self.projection = nn.Conv2d(geometry.cell_size**2, 64, 1)
 
     def forward(self, sheet, size, origins=None):
-        if (sheet.ndim == 4 and sheet.shape[1] == 625
-            and tuple(sheet.shape[-2:]) == self.geometry.grid_size):
+        if (
+            sheet.ndim == 4
+            and sheet.shape[1] == 625
+            and tuple(sheet.shape[-2:]) == self.geometry.grid_size
+        ):
             # Equivalent to a zero-filled 64x64 cell with its 25x25 kernel
             # at [20:45,20:45], without allocating 4096 channels per node.
-            weight = self.projection.weight.reshape(64,64,64)
-            weight = weight[:,20:45,20:45].reshape(64,625,1,1)
-            nodes = F.conv2d(sheet,weight,self.projection.bias)
+            weight = self.projection.weight.reshape(64, 64, 64)
+            weight = weight[:, 20:45, 20:45].reshape(64, 625, 1, 1)
+            nodes = F.conv2d(sheet, weight, self.projection.bias)
         else:
             nodes = self.projection(extract_psf_cells(sheet, self.geometry))
         return psf_field(nodes, size, origins, self.geometry)

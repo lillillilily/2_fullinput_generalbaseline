@@ -1,0 +1,85 @@
+{
+  "model": {
+    "K": [
+      [
+        5067.409470752089,
+        0.0,
+        3032.386474609375
+      ],
+      [
+        0.0,
+        5067.409470752089,
+        2017.11328125
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "distortion": [
+      -0.12905996688790508,
+      0.20488234020181811,
+      3.691436003778196e-05,
+      -0.0009512080846298697,
+      0.0
+    ],
+    "rvec": [
+      0.023272053276082658,
+      -0.011834659979261202,
+      -0.00044974929173815517
+    ],
+    "tvec": [
+      -1919.7271903045385,
+      -1077.9471726189947,
+      5673.175220691418
+    ],
+    "rms": 0.35167134834107827
+  },
+  "sensor": {
+    "model": "NIKON Z f",
+    "lens": "NIKKOR Z 24-120mm f/4 S",
+    "focal_length_mm": 30.0
+  },
+  "panel": {
+    "height": 2160,
+    "width": 3840
+  },
+  "calibration_bounds_xy": [
+    [
+      119.5,
+      119.5
+    ],
+    [
+      3719.5,
+      2039.5
+    ]
+  ],
+  "allow_extrapolation": true,
+  "schema": "panel_to_native_raw_opencv_v1",
+  "panel_shape": [
+    2160,
+    3840
+  ],
+  "raw_shape": [
+    4040,
+    6064
+  ],
+  "coordinates": "xy; integer pixel centers; top-left visible RAW; no crop/rotation",
+  "sources": [
+    {
+      "path": "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/mapping.nef",
+      "sha256": "c536d482df53e66844e08d075ea202a2340d55916b20cb67805e48ba5c7c55cb"
+    },
+    {
+      "path": "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/003__0-cal-03__S04_01_A_large_checker_cell120_on255.png",
+      "sha256": "b4f2eb72fbc4413bc8ddec17a08236009062a60e44b8738ddf5014ae451330b8"
+    },
+    {
+      "path": "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/black.nef",
+      "sha256": "2cec752cbef1891eca91027115a11f93aaf31fe45338b6efd978346cd9da3620"
+    }
+  ],
+  "scope": "External 6_geo checker calibration for Nov25 preshot; no PSF or evaluation-image fitting.",
+  "checker_saturation_note": "13% of raw samples hit saturation. Clipped bright cells retained only for checker detection; saturation masking at .98 is kept for real/sim output. No independent geometry accuracy claim."
+}

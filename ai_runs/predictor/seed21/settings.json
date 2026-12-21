@@ -1,0 +1,14 @@
+{
+  "steps": 80,
+  "seed": 21,
+  "arms": [
+    "median",
+    "soft_topk",
+    "haar",
+    "blob",
+    "gabor",
+    "projected",
+    "random"
+  ],
+  "test": false
+}

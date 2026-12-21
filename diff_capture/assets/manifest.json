@@ -1,0 +1,21 @@
+{
+  "schema": "green_plugin_runtime_v1",
+  "source": "CaptureSim_Green_20261217",
+  "source_manifest_sha256": "2dd8eda3103903a4845d5c329071107f609d6bda7ef5f324eb8375addfb99d92",
+  "note": "Runtime-only extraction; arithmetic and calibration unchanged. Source identity retained for existing pair/checkpoint provenance.",
+  "files_sha256": {
+    "core/__init__.py": "cb193faa21ae9a79bbca49af5774eb1c75a442531c92097c525d411bdf3c1545",
+    "core/green_torch.py": "6bedaa1ea88e5b3e08361745328d9235ec1227006addc425d2f257cbb68458ae",
+    "core/io.py": "d6c7270d16c74f53bcbb8bdb20bf3b7b6e70dec4842460238b8f308ea13469fc",
+    "core/raw_model.py": "5f7df85192660fbcf90e006ece88ae69d3c57d4bcbd018279efb317a2419d782",
+    "core/raw_pointwise.py": "bab82af90604a896967ed7ca82ae82caf0daf84489eb8f5fa9c3285b6a1ffeef",
+    "core/torch_model.py": "8859dbdd63dd4df12fffb11a8d4db54effe67014d408d188890ce6124bf33b3f",
+    "assets/calibration/GoldenPos_0.DAT": "e492403b56af9345e180e00db5903dd2e02b8a6515e5bed3ce61c0fbbab440eb",
+    "assets/calibration/black.nef": "2cec752cbef1891eca91027115a11f93aaf31fe45338b6efd978346cd9da3620",
+    "assets/model/anchors.npy": "09161e85af0bdc0711e6c9e29c3d9076d07089d9b11b78447e390348773b66d7",
+    "assets/model/background.npy": "58303553c565c244293d8cdb55628e0601340720bfb08f945c8294f836f1b401",
+    "assets/model/geometry.json": "95fdcba8c37df141667730029ab48258e27853e2ce5a78ff64328ccb0390558c",
+    "assets/model/model.json": "45bda6418f229020f0893f0e6819218972a182d5bde9786a3a8c38c3669945d0",
+    "assets/model/responses.npy": "3f73ce558c5d1432e345eda37705c7c4af76748c1417f639cca4666978ae0fe9"
+  }
+}

@@ -1,1 +1,1 @@
-"""Differentiable spatial PSF blur and capture synthesis."""
+"""CaptureSim Green: sensor-G capture only. See green.py for the public API."""

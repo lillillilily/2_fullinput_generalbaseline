@@ -24,13 +24,9 @@ class SamplingProtocol:
     def __init__(self, root: pathlib.Path, source: str):
         self.root = pathlib.Path(root)
         self.source = source
-        self.manifest = json.loads(
-            (self.root / "split_manifest.json").read_text()
-        )
+        self.manifest = json.loads((self.root / "split_manifest.json").read_text())
         self.assignments = {
-            split: json.loads(
-                (self.root / f"psf_assignments_{split}.json").read_text()
-            )
+            split: json.loads((self.root / f"psf_assignments_{split}.json").read_text())
             for split in ("train", "eval", "test")
         }
         self.psf_numbers = tuple(
@@ -59,8 +55,7 @@ class SamplingProtocol:
     def train_psf_pool(self) -> tuple[int, ...]:
         return tuple(
             sorted(
-                self.assignment_number(v)
-                for v in self.assignments["train"]["psf_pool"]
+                self.assignment_number(v) for v in self.assignments["train"]["psf_pool"]
             )
         )
 
@@ -93,9 +88,7 @@ def epoch_plan(names, psfs, seed, epoch, patch_size, layout=None):
 
 def prepare_protocol(sampling, dataset, crop_size):
     names = {s: sampling.split_files(s) for s in ("train", "eval", "test")}
-    hashes = {
-        s: {n: file_digest(dataset.path(n)) for n in names[s]} for s in names
-    }
+    hashes = {s: {n: file_digest(dataset.path(n)) for n in names[s]} for s in names}
     return dict(
         train=names["train"],
         train_psfs=list(sampling.train_psf_pool()),

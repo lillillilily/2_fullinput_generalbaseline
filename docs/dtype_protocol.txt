@@ -102,5 +102,5 @@ FHD baseline: dtype / intensity / gradient protocol
   model/archs/psf_features.py: psf_field
   data/dataset.py: SharpDataset
   model/pipeline.py: ReconstructionPipeline
-  trainer_fusion_v3.py, evaluator.py: 학습과 평가
-  metrics.py: metrics, summary
+  training/trainer.py, evaluation/evaluator.py: 학습과 평가
+  evaluation/metrics.py: metrics, summary

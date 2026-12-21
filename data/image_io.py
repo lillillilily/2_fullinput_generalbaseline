@@ -29,10 +29,7 @@ def read_u8(path, device):
             raise ValueError(f"Expected grayscale uint8 PNG: {path}")
         array = np.asarray(im).copy()
     return (
-        torch.from_numpy(array).to(device=device, dtype=torch.float32)[
-            None, None
-        ]
-        / 255
+        torch.from_numpy(array).to(device=device, dtype=torch.float32)[None, None] / 255
     )
 
 
@@ -57,6 +54,4 @@ def save_json(path, value):
 
 def save_image(path, values):
     values = values.detach().float().cpu().numpy().squeeze()
-    Image.fromarray(
-        np.round(np.clip(values, 0, 1) * 255).astype(np.uint8)
-    ).save(path)
+    Image.fromarray(np.round(np.clip(values, 0, 1) * 255).astype(np.uint8)).save(path)

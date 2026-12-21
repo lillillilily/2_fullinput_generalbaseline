@@ -82,9 +82,7 @@ class KernelAttention(nn.Module):
             nn.Conv2d(ch, ch, 3, padding=1),
             nn.GELU(),
         )
-        self.conv_2 = nn.Sequential(
-            nn.Conv2d(ch * 2, ch, 3, padding=1), nn.Sigmoid()
-        )
+        self.conv_2 = nn.Sequential(nn.Conv2d(ch * 2, ch, 3, padding=1), nn.Sigmoid())
         self.channel_att = nn.Sequential(
             nn.Conv2d(ch, ch // reduction, 1),
             nn.ReLU(),
@@ -121,9 +119,7 @@ class NAFBlockKernel(NAFBlock):
         )  # (sic) name is part of the checkpoint keys
 
     def forward(self, inp, kernel, num_streams=1, prepared=None):
-        return self.body(
-            inp, self.kernel_attention(inp, kernel, num_streams, prepared)
-        )
+        return self.body(inp, self.kernel_attention(inp, kernel, num_streams, prepared))
 
 
 class SpatialFusionModule(nn.Module):
@@ -147,11 +143,6 @@ class SpatialFusionModule(nn.Module):
         )
 
     def forward(self, feature_0, feature_1):
-        if feature_0.shape != feature_1.shape:
-            raise ValueError(
-                "Fusion inputs must have identical shapes, got "
-                f"{tuple(feature_0.shape)} and {tuple(feature_1.shape)}"
-            )
         merged = torch.cat((feature_0, feature_1), dim=1)
         refined = merged + self.activation(self.depthwise(merged))
         return self.pointwise(refined)

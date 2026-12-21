@@ -8,3 +8,5 @@ opencv-python-headless>=4.11
 scikit-image>=0.23
 PyYAML>=6
 tensorboard>=2.14
+rawpy>=0.28
+tifffile

@@ -1,72 +1,85 @@
-FHD baseline — 폴더 / 파일 / 주요 함수
+프로젝트 구조와 함수 책임 (2026-12-10)
 
-읽는 순서: configs → train_lgd_fusion_v3 → trainer → model/pipeline → 각 기능
+읽는 순서
+  configs/zemax_qfhd.yml → train.py → training/trainer.py::_sample_loss
+  → model/pipeline.py → Predictor / optical capture / FullAnchoredDeblur
 
-configs/
-  lab.yml, zemax.yml             모델·학습·경로·logging 실험 설정
-option.py
-  ExperimentConfig              해석된 설정과 저장용 record
-  load_config                   YAML 읽기 → 경로 해석 → 값 검사
+Framework flow — 한 번의 forward를 이루는 3단계
+  1. predict_pattern(preview, condition) -> Prediction
+     입력: [B,1,H,W] grayscale preview
+     출력: logits, mask, soft_mask [B,1,H,W]
+     Full-only일 때 이 단계 생략.
+  2. form_captures(context, origins, ids, pattern) -> CapturedObservations
+     입력: [B,1,H+2r,W+2r] halo context, 물리 origin, PSF IDs, mask
+     출력: Full [B,3,H,W], captures [B,N,3,H,W], masks [B,N,1,H,W]
+     N=0이면 추가 capture/mask는 None.
+  3. restore_captures(observations, condition, origins) -> restored
+     출력: 기존 domain의 unclamped FP32 YCbCr [B,3,H,W]
+     Full-frame만 padding/unpadding, crop은 절대 좌표로 PSF sampling.
 
-train_lgd_fusion_v3.py
-  main                          입력·PSF 준비 → 새 실행/재개 → Trainer → TB 종료
-trainer_fusion_v3.py
-  Trainer
-    initialize_pattern          첫 preview로 predictor 초기 pattern 보정
-    restore                     checkpoint에서 모델·optimizer·진행·RNG 복원
-    train_step                  유효 batch 누적 → backward → clipping → update
-    train_epoch                 sample plan 순회, 진행·checkpoint 저장
-    validate_epoch              evaluator 결과로 TB와 전체 validation 점수 기록
-    fit                         epoch 반복, validation best 선택
-    test_best                   best checkpoint의 최종 test
-    save                        재개 가능한 전체 checkpoint 저장
-    open_writer / close_writer  TensorBoard 수명 관리
+루트: 실행 진입점만
+  train.py               CLI 파싱, 실행 잠금, 학습 시작
+  evaluate.py            CLI 파싱, checkpoint 로딩, standalone 평가
 
-model/
-  pipeline.py
-    ReconstructionPipeline      Predictor / Capture / Deblur 연결
-      predict_pattern           FP32 logits·binary mask·shared features
-      reconstruct               mask crop → capture → deblur → FP32 출력
-  predictor.py
-    SharedEncoder, PatternHead, FHDPredictor
-  deblur.py
-    FHDDeblur                   두 capture와 shared features로 복원
-    crop_shared_features        FHD feature에서 절대 좌표 crop
-  archs/
-    blocks.py                   ConvBlock, NAFBlock, KAM, SpatialFusionModule
-    arch_util.py                원본 계열 LayerNorm
-    psf_features.py             PSFEmbedding, psf_field: 학습 PSF feature 보간
-    mask.py                     binary_mask: hard forward / sigmoid STE
-    training.py                 padding, activation checkpointing
+experiment/: 실행 구성과 지속 상태
+  config.py              ExperimentConfig, YAML 해석 및 영역별 validation
+  session.py             새 실행/재개 준비, weights-only 초기화, 환경 기록, smoke
+  runtime.py             seed, CPU 실행 정책, 정밀도, 실행 잠금
+  checkpoint.py          config identity, 가중치 호환성, checkpoint 로딩
+  atomic_io.py           atomic 저장
 
-diff_capture/                   network에 의존하지 않는 광학 연산
-  psf.py                        PSFBank, load_bank/load_psfs, normalize_kernels
-  lab.py                        lab_geometry, load_lab_response (FHD TIFF+JSON)
-  geometry.py                   PSFGeometry, 절대 좌표·window 검사
-  spatial_blur.py                SpatialBlur: 공간별 kernel 보간·blur
-  capture.py
-    CaptureSimulator            preview와 complementary capture 합성
-    crop_pair                   full mask → reflect halo crop + 상보 mask
+training/: 학습 진행과 목적 함수
+  trainer.py             Trainer; optimizer, sample loss, epoch 진행, 선택/재개
+    _sample_loss         위 1 → 2 → 3을 명시적으로 호출
+    train_step           loss 누적/backward → clip → optimizer/scheduler update
+    train_epoch          sample plan 실행 → 진행 기록/checkpoint
+    fit                  validation으로 best 선택 → 최종 test
+  losses.py              compute_loss: 순수 unclamped Y-MSE, 파일 IO 없음
 
-data/
-  dataset.py                    SharpDataset: FHD grayscale 입력 / Y target
-  sampling.py                   SamplingProtocol, epoch_plan, prepare_protocol
-  image_io.py                   이미지·JSON 읽기/저장
-  imaging.py                    Q8, grayscale/YCbCr 변환
+ evaluation/: 추론 평가 / 수치 / 저장 분리
+  evaluator.py           _restore_sample의 1 → 2 → 3, 샘플 순회 및 집계
+  metrics.py             기존 MSE/PSNR/SSIM 및 평균 계산, 파일 IO 없음
+  export.py              EvaluationSample, 저장 정책, CSV/JSON/PNG/NPZ 출력
 
-evaluate.py                     standalone 평가 entry
-  → evaluator.py / Evaluator.evaluate
-      이미지별 metric → 전체/per-PSF 집계 → CSV·JSON·이미지 저장
-  → metrics.py                  unclamped Y MSE/PSNR/SSIM, 이미지별 평균
+model/: 학습 가능한 모델과 프레임워크 연결
+  pipeline.py            Prediction, CapturedObservations, 3단계 연결
+  predictor.py           SharedEncoder → PatternHead (명시적 scale 호출)
+  deblur.py              FullAnchoredDeblur (명시적 encoder/fusion/decoder 호출)
+  inference.py           고정 PSF 추론 session과 cache 무효화 검사
+  archs/blocks.py        ConvBlock, NAFBlock, KAM, SpatialFusionModule
+  archs/arch_util.py     LayerNorm
+  archs/ln_pointwise.py  기존 optional Triton LayerNorm kernel
+  archs/psf_features.py  PSFEmbedding, field sampling, downsample
+  archs/mask.py          고정 exact-half sigmoid STE
+  archs/training.py      모델 padding 및 activation checkpoint 설정
 
-generate_blur.py                 CPU/GPU blur dataset 생성 entry
-  → diff_capture                학습과 동일 optical 구현, model import 없음
+ diff_capture/: 광학 PSF와 capture
+  geometry.py            PSFGeometry, 절대 좌표와 crop 검증
+  psf.py                 PSFBank, normalization, sheet decoding, node 수치 처리
+  psf_io.py              load_bank/load_psfs/load_node_bank: 파일 IO와 형식 선택
+  lab.py                 Lab metadata/response IO, 분리된 순수 node 추출 함수
+  spatial_blur.py        SpatialBlur, geometry plan/cache, convolution
+  capture.py             CaptureSimulator, crop_pair
 
-checkpoint.py                   config 확인, weight/checkpoint 로딩
-atomic_io.py                    원본 v3 atomic 저장
-v3_runtime.py                   seed·precision policy·run lock
+ data/: 데이터 및 규약
+  dataset.py             SharpDataset: 이미지와 Y target 로딩
+  image_io.py            이미지 및 JSON IO
+  imaging.py             기존 Q8/YCbCr 변환
+  layout.py              물리 영상과 padding canvas 좌표
+  sampling.py            split/PSF protocol과 epoch sample plan
+  prefetch.py            순서 보존 CPU decoding
 
-docs/                           현재 구조·dtype 규약·원본 대비 변경
+ tools/: 선택적인 Lab 분석 (기본 실행과 분리)
+  diagnose_psf.py        CLI / 외부 입력 로딩 / 분석 orchestration
+  psf_analysis.py        순수 variant 생성, 시뮬레이션 및 수치 비교
+  psf_export.py          분석 report와 plot 출력
 
-데이터·배정은 YAML의 data.root / data.protocol / psf.root에서 읽는다.
-검증용 폴더와 미사용 protocol 사본은 1차 정리 완료 시 제거했다.
+ docs/
+  structure.txt          현재 파일 및 함수 지도
+  dtype_protocol.txt     intensity/PSF 규약
+  validation.txt         이번 정리의 검증 결과
+  v3_changes.txt         원본 V3 대비 과거 변경 이력 (현재 구조는 이 문서 기준)
+
+수식과 parameter key를 바꾸지 않고 파일 책임과 함수 경계를 정리했다.
+학습 정책/측정 상수는 기존 값을 유지하며 새 fallback이나 hyperparameter는 추가하지 않았다.
+테스트 코드와 __pycache__/.pytest_cache는 사용자 요청에 따라 최종 검증 후 삭제한다.

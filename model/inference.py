@@ -74,10 +74,7 @@ class FixedPSFInference:
                 self._condition,
                 size,
                 pipeline.amp or torch.float32,
-                [
-                    block.kernel_attention
-                    for block in pipeline.deblur.encoders[:3]
-                ],
+                [block.kernel_attention for block in pipeline.deblur.encoders[:3]],
             )
 
     def _check(self):
@@ -101,14 +98,9 @@ class FixedPSFInference:
         self._check()
         if preview.shape != (1, 1, *self.pipeline.layout.image_size):
             raise ValueError("Expected one full-frame grayscale preview")
-        if (
-            preview.dtype != torch.float32
-            or preview.device != self._condition.device
-        ):
+        if preview.dtype != torch.float32 or preview.device != self._condition.device:
             raise ValueError("Preview must be FP32 on the pipeline device")
-        with torch.autocast(
-            device_type=self.pipeline.device.type, enabled=False
-        ):
+        with torch.autocast(device_type=self.pipeline.device.type, enabled=False):
             return self.pipeline.predict_pattern(
                 preview, self._condition, prepared_psf=self._predictor_psf
             )
@@ -130,20 +122,18 @@ class FixedPSFInference:
         )
 
     @torch.inference_mode()
-    def simulate_reconstruction(self, context, prediction):
+    def simulate_reconstruction(self, context, prediction=None):
         """Separate simulation convenience; context includes a 12-pixel halo."""
         self._check()
+        full = self.pipeline.capture_full(context, self.pipeline.zero, self._ids)
+        n = self.pipeline.capture_count
+        if not n:
+            return self.restore(full)
         pair = capture.crop_pair(
             prediction.mask, self.pipeline.zero, context.shape[-2:], psf.RADIUS
         )
         captures, _, _ = self.pipeline.capture(
             context, self.pipeline.zero, self._ids, pair
         )
-        full = self.pipeline.capture_full(
-            context, self.pipeline.zero, self._ids
-        )
-        n = self.pipeline.capture_count
-        masks = pair[
-            :, :n, :, psf.RADIUS : -psf.RADIUS, psf.RADIUS : -psf.RADIUS
-        ]
+        masks = pair[:, :n, :, psf.RADIUS : -psf.RADIUS, psf.RADIUS : -psf.RADIUS]
         return self.restore(full, captures[:, :n], masks)

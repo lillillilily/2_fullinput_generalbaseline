@@ -1,0 +1,37 @@
+구조 정리 검증 — 2026-12-10
+
+환경
+  CPU, /home/lab/anaconda3/envs/J-MKPD-cu121/bin/python
+  기본 Python의 NumPy/scikit-image ABI 충돌 때문에 기존 호환 환경 사용.
+  pytest 순수 Python 의존성은 /tmp에 두었으며 설치 환경을 변경하지 않음.
+
+1. 기존 unit/integration 검증: 13 passed
+  N=0/1/2/3 forward/backward, alpha=0, empty, permutation,
+  batch별 PSF 대응, mask/capture/fusion gradient, origin/PSF 검사,
+  QFHD padding/unpadding, training step, cached inference,
+  Full-only의 Predictor 생략과 평가 파일 저장 규칙.
+
+2. 구조 변경 직전과 독립 Python process 비교: 정확히 동일
+  동일 seed, 동일 모델 폭/깊이, 동일 입력.
+  현재 configs/zemax_qfhd.yml의 해석 결과와 실제 Zemax PSF 1번을 비교.
+  실제 packed-sheet 광학 경로를 이용해 N=0/2 각각 학습 1 update,
+  checkpoint 저장, 새 Trainer로 strict 재개, 추가 1 update 수행.
+  activation checkpointing도 활성화하여 비교.
+  config record, PSF kernels/conditions, loss/gradient norm,
+  재개 후 Predictor/Deblur 모든 가중치에 torch.equal 검사 통과.
+
+3. Lab response 순수 추출 분리: 정확히 동일
+  synthetic native response에서 background percentile 비활성/50 조건 비교.
+  광학 kernels, Q8 condition sheet, node diagnostics 모두 이전 구현과 일치.
+
+4. 실행/정적 검사
+  train.py --help / evaluate.py --help / python -m tools.diagnose_psf --help
+  모든 Python 파일 syntax 검사 및 Ruff E4/E7/E9/F/I 검사.
+  누적 diff.patch를 최초 작업 전 사본에 적용해 현재 파일과 대조.
+
+범위 밖
+  GPU/Triton 경로와 실제 데이터 장기학습을 이번 정리에서 재검증하지 않음.
+  과거 Lab 분석의 실측 입력/비교 결과 전체를 재실행하지 않음.
+  구조 변경이 성능 향상을 의미하지 않음.
+
+사용자 요청에 따라 검증 종료 후 tests/와 pytest/Python 캐시 삭제.

@@ -1,0 +1,248 @@
+{
+  "schema": "native_bayer_pointwise_response_v1",
+  "status": "measured_pointwise_fixed_geometry_with_calibration_noise",
+  "config": {
+    "panel_shape_hw": [
+      2160,
+      3840
+    ],
+    "camera_shape_hw": [
+      4040,
+      6064
+    ],
+    "cfa_pattern": [
+      [
+        "R",
+        "G1"
+      ],
+      [
+        "G2",
+        "B"
+      ]
+    ],
+    "exposure_seconds": 2.0,
+    "iso": 100,
+    "f_number": 11.0,
+    "reference_code": 192,
+    "radius": 6,
+    "chunk_sources": 2048,
+    "radiometry": {
+      "schema_version": 1,
+      "kind": "measured_monotonic_lut",
+      "input_channel": "G",
+      "reference_code": 192,
+      "codes": [
+        0,
+        16,
+        32,
+        64,
+        96,
+        128,
+        160,
+        192,
+        224,
+        255
+      ],
+      "values": [
+        0.0,
+        0.0027884084886890532,
+        0.017637578649006343,
+        0.09315799111434077,
+        0.22836549464582578,
+        0.4227972576013142,
+        0.6758716466582416,
+        1.0,
+        1.4427110365754228,
+        1.945562970625157
+      ],
+      "reference_signal_dn_by_cfa": {
+        "R": 193.61825561523438,
+        "Gr": 1039.228775024414,
+        "Gb": 1040.7311763763428,
+        "B": 273.2688045501709
+      },
+      "per_cfa_values": {
+        "R": [
+          0.0,
+          0.0034884048077676306,
+          0.016257096913964462,
+          0.09383480300916561,
+          0.21865096218241897,
+          0.41290789572609776,
+          0.6697147643866332,
+          1.0,
+          1.4389458132364765,
+          1.9412847449508495
+        ],
+        "Gr": [
+          0.0,
+          0.0028797267037433817,
+          0.017640177469838335,
+          0.09318918904791683,
+          0.2285062113459669,
+          0.4229514927100555,
+          0.6760394802599802,
+          1.0,
+          1.443045212073015,
+          1.9459133503762476
+        ],
+        "Gb": [
+          0.0,
+          0.002697222100770173,
+          0.01763498357983666,
+          0.09312683821815634,
+          0.22822498108455985,
+          0.4226432451466464,
+          0.675704055341385,
+          1.0,
+          1.4423773434941651,
+          1.9452130966828896
+        ],
+        "B": [
+          0.0,
+          0.0015188081123290664,
+          0.01512372082511424,
+          0.0842576043793201,
+          0.2146020680797385,
+          0.4018186373422135,
+          0.6616368755123793,
+          1.0,
+          1.4553580576409602,
+          1.9694504537205588
+        ]
+      },
+      "train_repeats": [
+        1,
+        2
+      ],
+      "holdout_repeat": 3,
+      "roi_xyxy": [
+        2520,
+        1508,
+        3544,
+        2532
+      ],
+      "exposure_s": 2.0,
+      "iso": 100,
+      "f_number": 11.0,
+      "status": "provisional_measured_dense_G_lut_holdout_drift_present",
+      "holdout_max_absolute_error_fraction_of_G192_green": 0.05398158169270084,
+      "restrictions": [
+        "Calibration is for G panel input and native undemosaiced Bayer DN at 2 s, ISO 100, F11 only.",
+        "Dense pitch-4 response shape applied to sparse patterns is an assumption; density-scaled single-phase diagnostic is not proof of superposition.",
+        "Response files are folder-order mappings supported by counts, increasing signal and green-dominant CFA response; not a capture-log confirmation.",
+        "Repeat 3 is held out; its signal is compared in absolute DN using only its actual photographed display-black pair. No gain normalization was fitted to holdout.",
+        "Display-black and cap-dark levels are reported separately. Neither absent black frames nor metadata black levels are substituted.",
+        "A shared green-driven LUT cannot reproduce small code-dependent spectral changes in R/B CFA response; per-CFA curves are included.",
+        "Linear interpolation on x=(code/255)^2.2 with unchanged measured output knots. Gamma is fixed; only codes 16,32,64,96,128,160,192,224,255 were measured. Response scaling follows the interpolated amplitude; no dense-loading gain is applied."
+      ],
+      "interpolation": "linear_gamma_axis",
+      "input_gamma": 2.2,
+      "input_gamma_policy": "Fixed at 2.2 by modeling choice; not a separately measured panel EOTF."
+    },
+    "response_kind": "measured_pointwise",
+    "logical_shape_hw": [
+      540,
+      960
+    ],
+    "logical_pitch": 4,
+    "logical_phase_xy": [
+      1,
+      0
+    ]
+  },
+  "sources_sha256": {
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/black.nef": "2cec752cbef1891eca91027115a11f93aaf31fe45338b6efd978346cd9da3620",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/metadata.json": "0814658271328e2136637079bcd296f4e1464660537ed25d6356063ad6a23a23",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/01.nef": "456333986beec495655613d278677f93aebab99306b9bce87d5297691007667d",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/01__d0_sdot16_x0_y0_G192.png": "e46f0bf9afc4997c87262f62c6fce49962b15d7b1fdbb469b18a9c81dc8a70d3",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/02.nef": "801fd2892e30c0c6165ae916cc6a816a35fef015f131774498bd69e233297edc",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/02__d0_sdot16_x1_y0_G192.png": "11f77b6533cf5ad02411fce9e80908e5b0b46371848ef2b3a622ca5ec6a1ea75",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/03.nef": "e9baa692453d8d13a0913aa2c1658fd544ec43a261dd8cb741517d0991ed48db",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/03__d0_sdot16_x2_y0_G192.png": "11af1aaa50fa39718702b0c71aa397d4f67d76bd4c93e7a8f2d7650fe1c20b45",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/04.nef": "8504a168171f47302df347d51f799829a361c4124ebe356513d742d4ff149f3b",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/04__d0_sdot16_x3_y0_G192.png": "4616bbf755de540ad3c84a536a8045cc1d03faff0f2bdf076680950d553b70a4",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/05.nef": "86d18bc115c75fb3306d7e961260e61470055afe78a4df247fa436369fec5b50",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/05__d0_sdot16_x0_y1_G192.png": "c612ea895435143dc7a5430ce4a3b79eb373dac7e810b95d31aa4a51e047a8d0",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/06.nef": "59061d2d74139ac3d7b60dc54841a443d855a3fd671722b3573797ae7bda7f1e",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/06__d0_sdot16_x1_y1_G192.png": "abf47f2e809906ec5cab235eb3dbd1f9cc3922a7ce0c81eff753cdc7fa76e7ae",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/07.nef": "24e21ebd238ac8f1e2494d5ac8ecc96eb0b52aa0fdbfc1d468f569c23d00c2f7",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/07__d0_sdot16_x2_y1_G192.png": "a2c986ad2f6a70f7c2e0c519963abc0df27a32fcf79d856f75d8dec6e484f04f",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/08.nef": "3b1aeaa5efed4b5292332f3fba7f75fb63701450e9b35e84688d872b3a196807",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/08__d0_sdot16_x3_y1_G192.png": "03d12fc088b8f4c419d3605d13a85bc2763b9e7738d9af9edf48f44ab02e0e70",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/09.nef": "7028807d156e5f363b199f6b0832d201f03a3acc86f030071e12f8c9bfbdc01f",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/09__d0_sdot16_x0_y2_G192.png": "c0e7fca2d347d867ae73e3bf0fcf6c9617f54b5c79b3fc0ac9a9ccb307849aa4",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/10.nef": "96a5fb9cc46de4c25eabfcd8dee51653c02f8585e2f063c1ecfa2705f08408cc",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/10__d0_sdot16_x1_y2_G192.png": "9b07e6d9e06ef015693504b6b219d96a6c802908ab74d516ec47f1f2a868de27",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/11.nef": "968c503619ce123469a71c982bdfbcf73bfebf3a1623436ba3b8585744aa2540",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/11__d0_sdot16_x2_y2_G192.png": "9bfaebaf63ad6084e0eb5c0c8877e6805b3cce384449d26e6e6aed45991d556c",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/12.nef": "ca502b50f62c74f6cf3aa7487036944890da15addce0a9f282c164e51ab5ca94",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/12__d0_sdot16_x3_y2_G192.png": "3ecd8d2c7c7c886230d5bd24263fd536721a27244dbbfa954867ca4e3214d259",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/13.nef": "46fbc7eea4209c3c3b4285d77e10c642fe2d4aaa2d9b9330cf73fbd9e661505f",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/13__d0_sdot16_x0_y3_G192.png": "66a24b3c202389420e0eb5cdf053008d864ea2b5c2068ade9ddcce63e1b3c26f",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/14.nef": "da7c348b1e0a2df11ee974a9991f3ad483cf392ba60555ad8ca35526bc5a1588",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/14__d0_sdot16_x1_y3_G192.png": "136ca63290645f49357af9443ef6ee2edb12e244edd68ec86d7016b3ca6d4e05",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/15.nef": "747696ae91ecf40939a849010cb4e53157a00702514f1420932e955d5b9d5a11",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/15__d0_sdot16_x2_y3_G192.png": "5ad7d73ce8811b05dfac55d449803484632dd8d36062fe049a0e8bc11861d108",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d0/shiftdot/16.nef": "f59ff94299608cb529060ffe8952a9f58c6d147b839f77c6e7d7c442f1378d18",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/d0_G192_sdot16_full4x4/16__d0_sdot16_x3_y3_G192.png": "942993069d1dc9e2a6a1735f576ed6b482c2d03650098b982e94f670f49a6e12",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/01.nef": "89c66d3fae4cbcfa72daa32b440ee808d4e99ea80dc770b1b9be7ed7dbacb89b",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/01__D1_sdot16_x0_y0_G192.png": "4fd228f71f7b4c6f5718b250af7790f01b75b6be0458ff2646d48f78d50ca7f3",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/02.nef": "12f6187a6e6bc1ad28f67bfd23372926995b1e2ffdd28e8b35854c91cae187ae",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/02__D1_sdot16_x1_y0_G192.png": "6dd02e1136568a64b087b2bc20fb16d17415f5c50cc1460e21c29be61ab52bac",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/03.nef": "ae14b4655aeb4f7baffd9e4cff9b3b118d9ebcf59e7a546f5004dd5609ccbd06",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/03__D1_sdot16_x2_y0_G192.png": "1e50eef35b28837ffd5265b75d55190cdc136b892b116c8846a307a204aec26a",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/04.nef": "c5e1af7a9be4318c31958d53e01e44788c36f64ad27d5528342189afd2d06c1e",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/04__D1_sdot16_x3_y0_G192.png": "715dbdba55e0c9bea97b92f60e85d01c988263ae77add37b41774b7af1b83c5d",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/05.nef": "4b6d6e641b71a0eee9fd85e8102d161c56bf91549a2de62baa65d9473cef51ce",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/05__D1_sdot16_x0_y1_G192.png": "cf254c3fd5d38bd0b2d54bd823eac0a9d32b2c0a1a382d59275be048e3ef1640",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/06.nef": "5c6a20a9c920a4e35afe8e574411f30c153a63ff5f25695ae91975ea730bf851",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/06__D1_sdot16_x1_y1_G192.png": "586e8b43c41c72524a04662678e1ee1c6241a4a3d1133e27cde29f90edde2d83",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/07.nef": "564bfb1c8bf914f9558533e8dfab9a543914b33ee545973c0b9c277044b07b22",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/07__D1_sdot16_x2_y1_G192.png": "18f8264e92ed0049142f34810f48608d90e8a009b9263446534fb14767f00c61",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/08.nef": "83b44c6642e30882f781c1275bcbc467abff82e15c886f91abbbcef94c4e966f",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/08__D1_sdot16_x3_y1_G192.png": "c13411ed2e0a83b3a8ed5f17e198ff5918f453fc48d3e91d436e920493bd5f9c",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/09.nef": "f3134736c69d2546b19676e84fc909ae9b4612462995dac0fcc98e15f7b3e648",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/09__D1_sdot16_x0_y2_G192.png": "2cf0ed0f642d8316fc8d7c7a1e96e5b1226eefde7c6faa7fc71502e4fe3a25a8",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/10.nef": "1602bfaa58cca673ff0141695b4f7d39d3b7b84ab74f92d0bc505cdc152bfc59",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/10__D1_sdot16_x1_y2_G192.png": "166fe60d88f8d8ce8880cd5476bdb845d7a0a967cd1e9910b8d49afca75ed9a2",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/11.nef": "982454aa8f30f5fc62509de93c499c06b0e03b95468c96400d553fcd9b43fd27",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/11__D1_sdot16_x2_y2_G192.png": "3ea740fc7ee6fcc1e7a7250ec60a883425766f76305ccd5c1e6e6bdaf1655882",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/12.nef": "1494c3854da08ea08dc3777d4eacf1f8637e33ee56977ea1effc4df3f5375a10",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/12__D1_sdot16_x3_y2_G192.png": "0f5c360d29d00fd491e5db1f0a7b5f62f2bb0a672397321bbb6022e4a2006600",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/13.nef": "de90f6bbe3a550e457d872397581b487fc3b4cb1b115531ccb7eee84a59ab92d",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/13__D1_sdot16_x0_y3_G192.png": "55ef7751b386be8b21f7f12394a9fbda592ab8bda6bbcdb00e98ce4c8e00eee0",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/14.nef": "3525b5c97c427eb40587194aadd16b57447e3ca0fa52c428511c17698a96b232",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/14__D1_sdot16_x1_y3_G192.png": "e4c701f3ff4a27d3ed5689cfaa4e1c997d69d635d4d3109e929dfdfc82e33989",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/15.nef": "ec63ce05bc814862416a679a9dc8ca4ecc7ede8c84d6135a19fed9ce88173cb1",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/15__D1_sdot16_x2_y3_G192.png": "a9ed8854d239e1d243291150dd4bb91dc438ee87f9981b66b5d8e8170d4acdab",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/d1/shiftdot/16.nef": "57117aeb218d151c73a77b87c21b48b6d91c28a9a226c88fb497769eb93c1012",
+    "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/panel_on/D1_G192_sdot16_full4x4/16__D1_sdot16_x3_y3_G192.png": "b2ffddb8b5655b0dcc56360d8244bac854ceb7f5ecc6610bfb90ec070b452e93"
+  },
+  "calibration_noise_retained": true,
+  "additional_noise_default": false,
+  "interpolation": false,
+  "response_recentring": false,
+  "extraction": "Signed subtraction of a low-noise black reference (photographed-black per-CFA mean + master-dark DSNU); native 13x13 RAW patch at round(project(source)), kept at those exact integer coordinates.",
+  "black_reference": {
+    "kind": "per_cfa_mean_plus_master_dark_dsnu",
+    "photographed_black": "/home/lab/0_proj/code/3_LGD2026_DATA/0_pre_shot/1125_shot/q_fhd_20261125/black.nef",
+    "note": "Photographed-black per-CFA mean plus master-dark DSNU was baked into the stored reference/background during calibration; no external master-dark file is loaded at runtime."
+  },
+  "limitations": [
+    "Fixed measured pitch-4 lattice and 1125 camera geometry only; cannot translate or warp response patches.",
+    "13x13 support matches the previous model. Signal outside support is omitted; same-phase patch overlap is checked, but physical tails from neighbouring dots cannot be separated by cropping.",
+    "Single-capture shot/read noise and defective pixels remain in the measured response; black-frame temporal noise is not reused.",
+    "G192 responses are scaled by the existing radiometry LUT for other input codes; intensity response is not refitted.",
+    "The bank includes D0 shift captures and accepted D1 repeat samples. D0/D1 are calibration-related sessions, not independent test sessions. No full-on capture is used for an empirical gain correction."
+  ],
+  "files_sha256": {
+    "responses.npy": "3f73ce558c5d1432e345eda37705c7c4af76748c1417f639cca4666978ae0fe9",
+    "anchors.npy": "09161e85af0bdc0711e6c9e29c3d9076d07089d9b11b78447e390348773b66d7",
+    "background.npy": "58303553c565c244293d8cdb55628e0601340720bfb08f945c8294f836f1b401",
+    "geometry.json": "95fdcba8c37df141667730029ab48258e27853e2ce5a78ff64328ccb0390558c"
+  },
+  "geometry_file": "geometry.json",
+  "empirical_gain_correction": false,
+  "forward_policy": "Sum measured native Bayer patches scaled by the frozen LUT, then exposure scaling and fixed background. No per-CFA or panel-loading gain; no additional random noise."
+}

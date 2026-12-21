@@ -4,7 +4,7 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-from diff_capture import geometry as coordinates
+from model import coordinates
 from model.archs import blocks, psf_features
 
 
@@ -14,26 +14,15 @@ class SharedEncoder(nn.Module):
         self.geometry = geometry
         channels = (width, width * 2, width * 4)
         self.encoders = nn.ModuleList(
-            blocks.ConvBlock(a, b)
-            for a, b in zip((1, *channels[:-1]), channels)
+            blocks.ConvBlock(a, b) for a, b in zip((1, *channels[:-1]), channels)
         )
         self.psf = psf_features.PSFEmbedding(geometry)
-        self.kernel_down = nn.ModuleList(
-            psf_features.PSFDownsample() for _ in range(2)
-        )
+        self.kernel_down = nn.ModuleList(psf_features.PSFDownsample() for _ in range(2))
         self.kernel_attention = nn.ModuleList(
             blocks.KernelAttention(c, reduction=min(16, c)) for c in channels
         )
 
     def forward(self, preview, sheet, origins=None, prepared_psf=None):
-        if (
-            preview.ndim != 4
-            or preview.shape[1] != 1
-            or len(sheet) != len(preview)
-        ):
-            raise ValueError(
-                "Expected preview [B,1,H,W] and one PSF sheet per sample"
-            )
         coordinates.validate_window(
             preview.shape[-2:],
             origins,
@@ -46,20 +35,17 @@ class SharedEncoder(nn.Module):
             if prepared_psf is None
             else None
         )
-        features = []
-        x = preview
-        for stage, encoder in enumerate(self.encoders):
-            x = self.kernel_attention[stage](
-                encoder(x),
-                kernel,
-                prepared=None if prepared_psf is None else prepared_psf[stage],
-            )
-            features.append(x)
-            if stage < 2:
-                x = F.avg_pool2d(x, 2)
-                if prepared_psf is None:
-                    kernel = self.kernel_down[stage](kernel)
-        return tuple(features)
+        p0, p1, p2 = (None, None, None) if prepared_psf is None else prepared_psf
+        f0 = self.kernel_attention[0](self.encoders[0](preview), kernel, prepared=p0)
+        k1 = self.kernel_down[0](kernel) if prepared_psf is None else None
+        f1 = self.kernel_attention[1](
+            self.encoders[1](F.avg_pool2d(f0, 2)), k1, prepared=p1
+        )
+        k2 = self.kernel_down[1](k1) if prepared_psf is None else None
+        f2 = self.kernel_attention[2](
+            self.encoders[2](F.avg_pool2d(f1, 2)), k2, prepared=p2
+        )
+        return f0, f1, f2
 
 
 class PatternHead(nn.Module):
@@ -78,13 +64,18 @@ class PatternHead(nn.Module):
         nn.init.zeros_(self.head.bias)
 
     def forward(self, features):
-        x = self.middle(F.avg_pool2d(features[-1], 2))
-        for skip, decoder in zip(reversed(features), self.decoders):
-            x = F.interpolate(
-                x, size=skip.shape[-2:], mode="bilinear", align_corners=False
-            )
-            x = decoder(torch.cat((x, skip), dim=1))
+        f0, f1, f2 = features
+        x = self.middle(F.avg_pool2d(f2, 2))
+        x = self.decoders[0](torch.cat((self._upsample(x, f2), f2), dim=1))
+        x = self.decoders[1](torch.cat((self._upsample(x, f1), f1), dim=1))
+        x = self.decoders[2](torch.cat((self._upsample(x, f0), f0), dim=1))
         return self.head(x)
+
+    @staticmethod
+    def _upsample(x, skip):
+        return F.interpolate(
+            x, size=skip.shape[-2:], mode="bilinear", align_corners=False
+        )
 
 
 class FHDPredictor(nn.Module):
@@ -94,24 +85,15 @@ class FHDPredictor(nn.Module):
         self.shared_encoder = SharedEncoder(width, geometry)
         self.pattern_head = PatternHead(width)
 
-    def forward_with_features(
-        self, preview, condition, origins=None, prepared_psf=None
-    ):
-        features = self.shared_encoder(
-            preview, condition, origins, prepared_psf
-        )
-        return self.pattern_head(features), features
-
-    def forward(self, preview, condition, origins=None):
-        return self.forward_with_features(preview, condition, origins)[0]
+    def forward(self, preview, condition, origins=None, prepared_psf=None):
+        features = self.shared_encoder(preview, condition, origins, prepared_psf)
+        return self.pattern_head(features)
 
     def config(self):
         return {"width": self.width}
 
     @torch.no_grad()
-    def initialize_spatial_mask(
-        self, preview, condition, logit_std=0.1, layout=None
-    ):
+    def initialize_spatial_mask(self, preview, condition, logit_std=0.1, layout=None):
         # Preserve V5 calibration: zero-DC last conv, random head, median/std gain.
         detail = self.pattern_head.decoders[-1].body[2]
         detail.weight.sub_(detail.weight.mean(dim=(-2, -1), keepdim=True))

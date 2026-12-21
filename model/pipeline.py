@@ -12,12 +12,20 @@ from model.archs import mask, training
 
 @dataclasses.dataclass
 class Prediction:
-    """Live outputs: keep shared features and the mask connected to autograd."""
+    """Pattern outputs used for capture formation and visualization."""
 
     logits: torch.Tensor
     mask: torch.Tensor
     soft_mask: torch.Tensor
-    features: tuple[torch.Tensor, ...]
+
+
+@dataclasses.dataclass
+class CapturedObservations:
+    """Stage 2 output: physical YCbCr Full [B,3,H,W] and optional N streams."""
+
+    full: torch.Tensor
+    captures: torch.Tensor | None
+    masks: torch.Tensor | None
 
 
 class ReconstructionPipeline:
@@ -37,9 +45,12 @@ class ReconstructionPipeline:
             field_size=bank.geometry.image_size,
             offset_yx=self.layout.offset_yx,
         )
-        self.amp = (
-            torch.bfloat16 if config.deblur_precision == "bfloat16" else None
-        )
+        self.amp = torch.bfloat16 if config.deblur_precision == "bfloat16" else None
+        self._build_networks(config, device)
+        self._build_capture(bank, device)
+
+    def _build_networks(self, config, device) -> None:
+        """Construct trainable stages 1 and 3 without changing parameter names."""
         self.predictor = predictor.FHDPredictor(
             width=config.predictor_width, geometry=self.network_geometry
         ).to(device)
@@ -52,6 +63,9 @@ class ReconstructionPipeline:
         ).to(device)
         training.set_padding(self.predictor, "reflect")
         training.set_padding(self.deblur, "zeros")
+
+    def _build_capture(self, bank: psf.PSFBank, device) -> None:
+        """Construct fixed optical stage 2 using existing Q8 conditions."""
         self.capture = capture.CaptureSimulator(bank).to(device).eval()
         self.capture.psf.psf_maps.copy_(
             torch.round(self.capture.psf.psf_maps * 255) / 255
@@ -59,59 +73,77 @@ class ReconstructionPipeline:
         self.psf_index = {number: i for i, number in enumerate(bank.numbers)}
         self.zero = torch.zeros((1, 2), dtype=torch.long, device=device)
 
-    def predict_pattern(
-        self, preview, condition, prepared_psf=None
-    ) -> Prediction:
-        """Run the FP32 predictor and global exact-half sigmoid STE mask."""
+    def predict_pattern(self, preview, condition, prepared_psf=None) -> Prediction:
+        """Stage 1: preview [B,1,H,W] -> logits, hard mask and soft mask."""
         kwargs = {} if prepared_psf is None else {"prepared_psf": prepared_psf}
-        logits, features = self.predictor.forward_with_features(
-            self.layout.pad(preview), condition, **kwargs
-        )
+        logits = self.predictor(self.layout.pad(preview), condition, **kwargs)
         # Rank only physical pixels so padding cannot change the 50% duty cycle.
         logits = self.layout.unpad(logits)
-        hard, soft = mask.binary_mask(logits, 1.0, True)
-        return Prediction(logits, hard, soft, features)
+        hard, soft = mask.binary_mask(logits)
+        return Prediction(logits, hard, soft)
 
     def reconstruct(self, context, origins, ids, pattern, condition):
-        """Return unclamped FP32 YCbCr; context includes a 12px reflect halo."""
-        pair = capture.crop_pair(
-            pattern, origins, context.shape[-2:], psf.RADIUS
-        )
-        # Full uses the same optical blur and Q8 -> YCbCr conversion as captures.
-        # Do not add quantized complementary captures to synthesize the anchor.
+        """Compose stages 2 -> 3 after stage 1 has supplied the pattern."""
+        observations = self.form_captures(context, origins, ids, pattern)
+        return self.restore_captures(observations, condition, origins)
+
+    def form_captures(
+        self,
+        context: torch.Tensor,
+        origins: torch.Tensor,
+        ids: torch.Tensor,
+        pattern: torch.Tensor | None,
+    ) -> CapturedObservations:
+        """Stage 2: gray halo [B,1,H+2r,W+2r] -> physical observations.
+
+        Full is blurred and Q8-converted independently, never summed from
+        already quantized pattern captures. N=0 skips pattern formation.
+        """
         full = self.capture_full(context, origins, ids)
-        captures, masks = None, None
-        if self.capture_count:
-            captures, _, _ = self.capture(context, origins, ids, pair)
-            captures = captures[:, : self.capture_count]
-            masks = pair[
-                :,
-                : self.capture_count,
-                :,
-                psf.RADIUS : -psf.RADIUS,
-                psf.RADIUS : -psf.RADIUS,
-            ]
-        network_origins = self.layout.network_origins(origins)
-        full_frame = tuple(full.shape[-2:]) == self.geometry.image_size
-        if full_frame:
+        if not self.capture_count:
+            return CapturedObservations(full, None, None)
+        pair = capture.crop_pair(pattern, origins, context.shape[-2:], psf.RADIUS)
+        captures, _, _ = self.capture(context, origins, ids, pair)
+        masks = pair[
+            :,
+            : self.capture_count,
+            :,
+            psf.RADIUS : -psf.RADIUS,
+            psf.RADIUS : -psf.RADIUS,
+        ]
+        return CapturedObservations(full, captures[:, : self.capture_count], masks)
+
+    def restore_captures(
+        self,
+        observations: CapturedObservations,
+        condition: torch.Tensor,
+        origins: torch.Tensor,
+    ) -> torch.Tensor:
+        """Stage 3: Full + N observations -> unclamped FP32 YCbCr [B,3,H,W]."""
+        if tuple(observations.full.shape[-2:]) == self.geometry.image_size:
             if bool((origins != 0).any()):
-                raise ValueError(
-                    "Full-frame capture must have physical origin zero"
-                )
+                raise ValueError("Full-frame capture must have physical origin zero")
             return self.restore_full_frame(
-                full, condition, captures=captures, masks=masks
+                observations.full, condition, observations.captures, observations.masks
             )
+        return self._restore(
+            observations, condition, self.layout.network_origins(origins)
+        )
+
+    def _restore(self, observations, condition, origins, prepared_psf=None):
+        """Execute the restoration network under the configured precision."""
         with torch.autocast(
             device_type=self.device.type,
             dtype=self.amp or torch.bfloat16,
             enabled=self.amp is not None,
         ):
             output = self.deblur(
-                full,
+                observations.full,
                 condition,
-                captures=captures,
-                masks=masks,
-                origins=network_origins,
+                captures=observations.captures,
+                masks=observations.masks,
+                origins=origins,
+                prepared_psf=prepared_psf,
             )
         return output.float()
 
@@ -130,35 +162,17 @@ class ReconstructionPipeline:
         if (captures is None) != (masks is None):
             raise ValueError("captures and masks must be provided together")
         # Empty streams are equivalent to None, including on padded QFHD input.
-        if (
-            captures is not None
-            and captures.ndim == 5
-            and captures.shape[1] == 0
-        ):
-            if captures.shape != (
-                len(full),
-                0,
-                3,
-                *full.shape[-2:],
-            ) or masks.shape != (len(full), 0, 1, *full.shape[-2:]):
-                raise ValueError("Empty capture/mask shape mismatch")
+        if captures is not None and captures.ndim == 5 and captures.shape[1] == 0:
             captures = masks = None
-        with torch.autocast(
-            device_type=self.device.type,
-            dtype=self.amp or torch.bfloat16,
-            enabled=self.amp is not None,
-        ):
-            output = self.deblur(
-                self.layout.pad(full),
-                condition,
-                captures=(
-                    None if captures is None else self.layout.pad(captures)
-                ),
-                masks=None if masks is None else self.layout.pad(masks),
-                origins=self.zero.expand(len(full), -1),
-                prepared_psf=prepared_psf,
-            )
-        return self.layout.unpad(output).float()
+        observations = CapturedObservations(
+            self.layout.pad(full),
+            None if captures is None else self.layout.pad(captures),
+            None if masks is None else self.layout.pad(masks),
+        )
+        output = self._restore(
+            observations, condition, self.zero.expand(len(full), -1), prepared_psf
+        )
+        return self.layout.unpad(output)
 
     def initialize_pattern(self, preview, condition):
         return self.predictor.initialize_spatial_mask(

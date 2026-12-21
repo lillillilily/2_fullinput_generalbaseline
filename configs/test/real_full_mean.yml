@@ -1,0 +1,65 @@
+restoration_norm: full_mean
+# 촬영은 상위 50%를 켭니다. 학습 시 역전파에만 Soft Top-K를 사용합니다.
+mask_backward: soft_topk
+backend: green
+name: green_real_full_mean_v2
+seed: 1
+data:
+  root: ../../datasets/test
+  train:
+  - d0
+  - d1
+  - d2
+  - d3
+  - d4
+  validation: []
+  test:
+  - d5
+  - d6
+  train_root: ../../datasets/train
+network:
+  width: 64
+  deep_blocks: 28
+  predictor_width: 16
+train:
+  epochs: 100
+  crop_size: 128
+  updates_per_epoch: 20
+  learning_rate: 1.0e-05
+  grad_clip: 1.0
+output:
+  root: ../../runs
+input:
+  mode: real
+  mask_gradient: continuous
+  panel_files:
+    d0: ../../datasets/train/d0/panel_full_on.png
+    d1: ../../datasets/train/d1/panel_full_on.png
+    d2: ../../datasets/train/d2/panel_full_on.png
+    d3: ../../datasets/train/d3/panel_full_on.png
+    d4: ../../datasets/train/d4/panel_full_on.png
+    d5: ../../datasets/test/d5/panel_full_on.png
+    d6: ../../datasets/test/d6/panel_full_on.png
+# 평가할 가중치와 결과를 저장할 새 폴더입니다. 상대 경로는 이 YAML 기준입니다.
+evaluation:
+  checkpoint: ../../runs/green_real_full_mean_v2/latest.pt
+  output: ../../runs/green_real_full_mean_v2_test
+
+# evaluate.py가 d5·d6 독립 평가에 이 설정을 사용합니다.
+# 학습 YAML의 export를 변경해도 이 파일에는 자동 반영되지 않습니다.
+export:
+  png: true  # 독립 평가에서 영상 5장과 이진 마스크 2장을 PNG로 저장합니다.
+  preview_tiff: false  # 학습 프리뷰 전용입니다. evaluate.py에서는 무시합니다.
+
+  # 독립 평가의 원본 센서 DN을 float32 TIFF로 저장할 때만 true로 바꾸세요.
+  tiff: false
+  # tiff가 false이면 아래 목록을 무시합니다. true이면 기본으로 d5_restored.tiff 한 장만 저장합니다.
+  # 선택 예시  tiff_files: [d5_restored, d6_restored, d5_masked_blur]
+  # 전체 예시  tiff_files: all  (d5·d6 각 5장, 총 10장)
+  # 파일명은 세션명 뒤에 _full, _masked_blur, _masked_blur_complement, _restored, _gt 중 하나를 붙입니다.
+  tiff_files: [d5_restored]
+
+  # 두 값이 모두 null이면 영상별 중앙값을 회색 128로 두고 최대 절대 편차만큼 대칭으로 펼칩니다.
+  # 아래 옵션은 PNG 밝기에만 적용합니다. 마스크는 항상 0/255이며 TIFF와 평가 수치는 그대로입니다.
+  png_percentiles: null  # [0.5, 99.5]로 설정하면 GT 백분위 범위를 모든 영상에 공통 적용합니다.
+  png_range_dn: null     # [0, 1500]처럼 DN 범위를 고정하면 위 백분위 설정보다 우선합니다.

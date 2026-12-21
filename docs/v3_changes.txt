@@ -1,3 +1,5 @@
+[과거 변경 이력] 이 파일의 경로는 당시 기준입니다. 현재 구조는 structure.txt 참조.
+
 MultiUFPNet_v3 → FHD baseline 대응
 
 원본: /home/lab/0_proj/code/2_LGD2026/DnSAD/MultiUFPNet_v3

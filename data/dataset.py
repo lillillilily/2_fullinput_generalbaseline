@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 from data import image_io, imaging
-from diff_capture import geometry
+from model import coordinates as geometry
 
 # Exhaustive uint8 neutral-RGB target map, using the original conversion.
 # This preserves its FP64 color math -> FP32 -> /255 rounding exactly.
@@ -51,9 +51,7 @@ class SharpDataset:
             )
         return gray, target
 
-    def sample(
-        self, filename: str, device
-    ) -> tuple[torch.Tensor, torch.Tensor]:
+    def sample(self, filename: str, device) -> tuple[torch.Tensor, torch.Tensor]:
         """Add the batch dimension and transfer one sample to the device."""
         gray, target = self[filename]
         return gray.float()[None].to(device) / 255, target[None].to(device)

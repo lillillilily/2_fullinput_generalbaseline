@@ -1,0 +1,13 @@
+{
+  "steps": 120,
+  "seed": 37,
+  "arms": [
+    "gabor",
+    "haar",
+    "random",
+    "median",
+    "soft_topk"
+  ],
+  "test": true,
+  "decay": true
+}
